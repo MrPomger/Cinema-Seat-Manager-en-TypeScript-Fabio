@@ -1,26 +1,307 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Hello World with Typescript</title>
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="Mapa interactivo para reservar asientos de cine." />
+    <title>Butaca — Reserva de cine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      :root { color-scheme: light; }
+      body {
+        background-color: #ffffff;
+        background-image: radial-gradient(ellipse at 50% 0%, rgba(245, 158, 11, .08), transparent 42%);
+      }
+      .seat-grid { grid-template-columns: 2rem repeat(10, minmax(2rem, 1fr)); }
+      .seat-button { transition: transform 150ms ease, background-color 150ms ease, box-shadow 150ms ease; }
+      .seat-button:hover:not(:disabled) { transform: translateY(-2px); }
+      .seat-button:focus-visible { outline: 2px solid #fbbf24; outline-offset: 3px; }
+      .screen-glow { box-shadow: 0 14px 35px rgba(245, 158, 11, .2); }
+      .seat-shape {
+        position: relative;
+        isolation: isolate;
+        border-radius: 9px 9px 5px 5px;
+        box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .08);
+      }
+      .seat-shape::before {
+        position: absolute;
+        z-index: -1;
+        inset: 3px -4px 2px;
+        border: 2px solid currentColor;
+        border-bottom: 0;
+        border-radius: 8px 8px 4px 4px;
+        content: "";
+        opacity: .65;
+      }
+      .seat-shape::after {
+        position: absolute;
+        z-index: -1;
+        right: 2px;
+        bottom: -4px;
+        left: 2px;
+        height: 3px;
+        border-radius: 0 0 4px 4px;
+        background: currentColor;
+        content: "";
+        opacity: .55;
+      }
+      @media (max-width: 520px) {
+        .seat-grid { grid-template-columns: 1.5rem repeat(10, minmax(1.35rem, 1fr)); gap: .35rem; }
+        .seat-button { font-size: .65rem; }
+      }
+    </style>
   </head>
-  <body class="min-h-screen bg-slate-100 text-slate-900">
-    <main class="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center gap-6 p-6">
-      <h1 class="text-4xl font-bold tracking-tight">Hello World with Typescript</h1>
-
-      <section class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <img
-          src="/rigo-baby.jpg"
-          alt="Hello Rigo"
-          class="h-64 w-full bg-slate-50 object-contain p-2"
-        />
-        <div class="p-5">
-          <h2 class="text-xl font-semibold text-slate-900">Hello Rigo</h2>
-          <p id="app" class="mt-2 text-sm text-slate-600"></p>
+  <body class="min-h-screen text-zinc-800 antialiased selection:bg-amber-200 selection:text-zinc-900">
+    <main class="mx-auto min-h-screen max-w-6xl px-4 py-8 sm:px-8 sm:py-12">
+      <header class="mb-10 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p class="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[.28em] text-amber-600">
+            <span class="h-2 w-2 rounded-full bg-amber-500"></span> Cine · Sala 01
+          </p>
+          <h1 class="text-3xl font-semibold tracking-tight text-zinc-900 sm:text-5xl">Elige tu <span class="text-amber-600">butaca.</span></h1>
+          <p class="mt-3 max-w-xl text-sm leading-6 text-zinc-500">Selecciona un asiento libre para reservarlo. Los asientos reservados no se pueden liberar desde este mapa.</p>
         </div>
+        <div class="rounded-2xl border border-zinc-200 bg-white px-5 py-3 text-sm text-zinc-600 shadow-sm">
+          <span class="text-zinc-500">Función</span>
+          <span class="ml-2 font-medium text-zinc-900">Hoy · 20:30</span>
+        </div>
+      </header>
+
+      <section class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]" aria-label="Mapa de asientos y resumen">
+        <div class="rounded-3xl border border-zinc-200 bg-white p-4 shadow-xl shadow-zinc-200/60 sm:p-8">
+          <div class="mx-auto mb-12 max-w-2xl px-3 pt-3 text-center">
+            <div class="screen-glow mx-auto h-1.5 w-[88%] rounded-full bg-gradient-to-r from-transparent via-amber-300 to-transparent"></div>
+            <p class="mt-4 text-[10px] font-semibold tracking-[.55em] text-zinc-400">SCREEN</p>
+          </div>
+
+          <div class="mx-auto max-w-2xl overflow-x-auto pb-2">
+            <div id="seat-grid" class="seat-grid grid min-w-[390px] gap-2.5" aria-label="Asientos de la sala"></div>
+          </div>
+
+          <div class="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 border-t border-zinc-100 pt-6 text-xs text-zinc-500">
+            <span class="flex items-center gap-2"><span class="seat-shape grid h-6 w-6 place-items-center border border-zinc-400 bg-zinc-200 text-[10px] font-bold text-zinc-500">L</span> Disponible</span>
+            <span class="flex items-center gap-2"><span class="seat-shape grid h-6 w-6 place-items-center border border-rose-500 bg-rose-500 text-[10px] font-bold text-white">X</span> Reservado</span>
+            <span class="flex items-center gap-2"><span class="seat-shape grid h-6 w-6 place-items-center border border-amber-400 bg-amber-100 text-[10px] font-bold text-amber-700">★</span> Par sugerido</span>
+          </div>
+        </div>
+
+        <aside class="flex flex-col gap-4">
+          <section class="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm">
+            <h2 class="text-xs font-semibold uppercase tracking-[.2em] text-zinc-500">Resumen de sala</h2>
+            <div class="mt-5 grid grid-cols-2 gap-3">
+              <div class="rounded-2xl bg-zinc-50 p-4">
+                <p class="text-xs text-zinc-500">Disponibles</p>
+                <p id="available-count" class="mt-1 text-3xl font-semibold text-emerald-300">—</p>
+              </div>
+              <div class="rounded-2xl bg-zinc-50 p-4">
+                <p class="text-xs text-zinc-500">Ocupados</p>
+                <p id="occupied-count" class="mt-1 text-3xl font-semibold text-rose-600">—</p>
+              </div>
+            </div>
+            <div class="mt-4 h-1.5 overflow-hidden rounded-full bg-zinc-100">
+              <div id="occupancy-bar" class="h-full rounded-full bg-rose-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p id="occupancy-label" class="mt-2 text-right text-[11px] text-zinc-500">0% ocupado</p>
+          </section>
+
+          <section class="rounded-3xl border border-amber-200 bg-amber-50 p-5">
+            <div class="flex items-center gap-2 text-amber-700">
+              <span aria-hidden="true">✦</span>
+              <h2 class="text-xs font-semibold uppercase tracking-[.18em]">Sugerencia contigua</h2>
+            </div>
+            <p id="pair-suggestion" class="mt-3 text-sm leading-6 text-zinc-700" aria-live="polite">Buscando asientos juntos…</p>
+          </section>
+
+          <section class="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm">
+            <div class="flex items-center justify-between gap-3">
+              <h2 class="text-xs font-semibold uppercase tracking-[.2em] text-zinc-500">Actividad</h2>
+              <span id="message-icon" class="grid h-7 w-7 place-items-center rounded-full bg-emerald-400/10 text-sm text-emerald-300" aria-hidden="true">✓</span>
+            </div>
+            <p id="message-panel" class="mt-3 min-h-12 text-sm leading-6 text-zinc-300" role="status" aria-live="polite">La sala está lista. Selecciona cualquier asiento libre para reservar.</p>
+          </section>
+          <p class="px-2 text-center text-[11px] leading-5 text-zinc-500">Las reservas se mantienen mientras esta página esté abierta.</p>
+        </aside>
       </section>
     </main>
-    <script type="module" src="/src/main.ts"></script>
+
+    <script>
+      (() => {
+        "use strict";
+
+        const TOTAL_FILAS = 8;
+        const TOTAL_COLUMNAS = 10;
+        const ASIENTOS_OCUPADOS_INICIALES = 40;
+        const sala = inicializarSala();
+        const ocupadosInicialmente = [];
+        const grid = document.querySelector("#seat-grid");
+        const disponiblesElemento = document.querySelector("#available-count");
+        const ocupadosElemento = document.querySelector("#occupied-count");
+        const barraElemento = document.querySelector("#occupancy-bar");
+        const ocupacionEtiqueta = document.querySelector("#occupancy-label");
+        const sugerenciaElemento = document.querySelector("#pair-suggestion");
+        const mensajeElemento = document.querySelector("#message-panel");
+        const iconoMensajeElemento = document.querySelector("#message-icon");
+        let parSugerido = [];
+
+        // Conserva qué asientos ya estaban ocupados al abrir la página.
+        for (let fila = 0; fila < TOTAL_FILAS; fila += 1) {
+          const filaOcupadaInicialmente = [];
+          for (let columna = 0; columna < TOTAL_COLUMNAS; columna += 1) {
+            filaOcupadaInicialmente.push(sala[fila][columna]);
+          }
+          ocupadosInicialmente.push(filaOcupadaInicialmente);
+        }
+
+        /** Crea una matriz de 8x10 y asigna posiciones ocupadas al azar. */
+        function inicializarSala() {
+          const nuevaSala = [];
+          const posiciones = [];
+          for (let indice = 0; indice < TOTAL_FILAS * TOTAL_COLUMNAS; indice += 1) {
+            posiciones.push(indice);
+          }
+          for (let indice = posiciones.length - 1; indice > 0; indice -= 1) {
+            const aleatorio = Math.floor(Math.random() * (indice + 1));
+            const temporal = posiciones[indice];
+            posiciones[indice] = posiciones[aleatorio];
+            posiciones[aleatorio] = temporal;
+          }
+          for (let fila = 0; fila < TOTAL_FILAS; fila += 1) {
+            const asientos = [];
+            for (let columna = 0; columna < TOTAL_COLUMNAS; columna += 1) {
+              asientos.push(0);
+            }
+            nuevaSala.push(asientos);
+          }
+          const cantidadInicial = Math.max(0, Math.min(ASIENTOS_OCUPADOS_INICIALES, TOTAL_FILAS * TOTAL_COLUMNAS));
+          for (let indice = 0; indice < cantidadInicial; indice += 1) {
+            const posicion = posiciones[indice];
+            nuevaSala[Math.floor(posicion / TOTAL_COLUMNAS)][posicion % TOTAL_COLUMNAS] = 1;
+          }
+          return nuevaSala;
+        }
+
+        /** Devuelve la primera pareja horizontal libre como [[fila, columna], [fila, columna]]. */
+        function buscarParContiguo(matriz) {
+          for (let fila = 0; fila < TOTAL_FILAS; fila += 1) {
+            for (let columna = 0; columna < TOTAL_COLUMNAS - 1; columna += 1) {
+              if (matriz[fila][columna] === 0 && matriz[fila][columna + 1] === 0) {
+                return [[fila, columna], [fila, columna + 1]];
+              }
+            }
+          }
+          return [];
+        }
+
+        /** Cuenta asientos y actualiza el resumen visual y la barra de ocupación. */
+        function actualizarConteo() {
+          let ocupados = 0;
+          let disponibles = 0;
+          for (let fila = 0; fila < TOTAL_FILAS; fila += 1) {
+            for (let columna = 0; columna < TOTAL_COLUMNAS; columna += 1) {
+              if (sala[fila][columna] === 1) {
+                ocupados += 1;
+              } else {
+                disponibles += 1;
+              }
+            }
+          }
+          const porcentaje = Math.round((ocupados / (TOTAL_FILAS * TOTAL_COLUMNAS)) * 100);
+          disponiblesElemento.textContent = String(disponibles);
+          ocupadosElemento.textContent = String(ocupados);
+          barraElemento.style.width = `${porcentaje}%`;
+          ocupacionEtiqueta.textContent = `${porcentaje}% ocupado`;
+        }
+
+        /** Escribe un mensaje de actividad con estilo de confirmación o alerta. */
+        function mostrarMensaje(texto, tipo) {
+          mensajeElemento.textContent = texto;
+          if (tipo === "error") {
+            iconoMensajeElemento.textContent = "!";
+            iconoMensajeElemento.className = "grid h-7 w-7 place-items-center rounded-full bg-rose-400/10 text-sm font-bold text-rose-300";
+          } else {
+            iconoMensajeElemento.textContent = "✓";
+            iconoMensajeElemento.className = "grid h-7 w-7 place-items-center rounded-full bg-emerald-400/10 text-sm text-emerald-300";
+          }
+        }
+
+        /** Renderiza encabezados, filas y botones con estados visuales accesibles. */
+        function dibujarSala() {
+          parSugerido = buscarParContiguo(sala);
+          grid.replaceChildren();
+          const esquina = document.createElement("span");
+          esquina.setAttribute("aria-hidden", "true");
+          grid.append(esquina);
+
+          for (let columna = 0; columna < TOTAL_COLUMNAS; columna += 1) {
+            const encabezado = document.createElement("span");
+            encabezado.className = "grid h-7 place-items-center text-[11px] font-medium text-zinc-500";
+            encabezado.textContent = String(columna);
+            encabezado.setAttribute("aria-label", `Columna ${columna}`);
+            grid.append(encabezado);
+          }
+
+          for (let fila = 0; fila < TOTAL_FILAS; fila += 1) {
+            const encabezadoFila = document.createElement("span");
+            encabezadoFila.className = "grid h-9 place-items-center text-xs font-medium text-zinc-500";
+            encabezadoFila.textContent = String(fila);
+            encabezadoFila.setAttribute("aria-label", `Fila ${fila}`);
+            grid.append(encabezadoFila);
+
+            for (let columna = 0; columna < TOTAL_COLUMNAS; columna += 1) {
+              const boton = document.createElement("button");
+              const ocupado = sala[fila][columna] === 1;
+              const esSugerido = parSugerido.some((posicion) => posicion[0] === fila && posicion[1] === columna);
+              boton.type = "button";
+              boton.className = "seat-button seat-shape grid aspect-square min-h-7 place-items-center border text-xs font-semibold";
+              boton.textContent = ocupado ? "X" : esSugerido ? "★" : "L";
+              const esOcupadoInicial = ocupadosInicialmente[fila][columna] === 1;
+              const descripcionOcupado = esOcupadoInicial ? "ocupado previamente y no liberable" : "reservado por ti y liberable";
+              boton.setAttribute("aria-label", `Fila ${fila}, columna ${columna}: ${ocupado ? descripcionOcupado : esSugerido ? "libre, parte del par sugerido" : "libre"}`);
+              boton.title = `Fila ${fila}, asiento ${columna} · ${ocupado ? esOcupadoInicial ? "Ocupado previamente — no se puede liberar" : "Reservado por ti — clic para liberar" : "Libre — clic para reservar"}`;
+
+              if (ocupado) {
+                if (esOcupadoInicial) {
+                  boton.setAttribute("aria-disabled", "true");
+                  boton.classList.add("cursor-not-allowed", "border-rose-500", "bg-rose-500", "text-white", "opacity-90");
+                } else {
+                  boton.classList.add("cursor-pointer", "border-rose-500", "bg-rose-500", "text-white", "hover:border-rose-700", "hover:bg-rose-600");
+                }
+              } else if (esSugerido) {
+                boton.classList.add("border-amber-400", "bg-amber-100", "text-amber-700", "shadow-sm", "shadow-amber-200", "hover:bg-amber-200");
+              } else {
+                boton.classList.add("border-zinc-300", "bg-zinc-200", "text-zinc-600", "hover:border-zinc-400", "hover:bg-zinc-300");
+              }
+
+              boton.addEventListener("click", () => cambiarAsiento(fila, columna));
+              grid.append(boton);
+            }
+          }
+
+          if (parSugerido.length === 0) {
+            sugerenciaElemento.textContent = "No quedan dos asientos libres contiguos en la misma fila.";
+          } else {
+            sugerenciaElemento.textContent = `Fila ${parSugerido[0][0]}, asientos ${parSugerido[0][1]} y ${parSugerido[1][1]}. Pulsa cualquiera para reservarlo.`;
+          }
+          actualizarConteo();
+        }
+
+        /** Reserva asientos libres y libera los reservados en esta sesión, pero no los iniciales. */
+        function cambiarAsiento(fila, columna) {
+          if (sala[fila][columna] === 0) {
+            sala[fila][columna] = 1;
+            mostrarMensaje(`Reserva confirmada: fila ${fila}, asiento ${columna}.`, "success");
+          } else if (ocupadosInicialmente[fila][columna] === 1) {
+            mostrarMensaje(`El asiento de la fila ${fila}, asiento ${columna}, ya estaba ocupado y no se puede liberar.`, "error");
+          } else {
+            sala[fila][columna] = 0;
+            mostrarMensaje(`Reserva cancelada: fila ${fila}, asiento ${columna} quedó libre.`, "success");
+          }
+          dibujarSala();
+        }
+
+        dibujarSala();
+      })();
+    </script>
   </body>
 </html>

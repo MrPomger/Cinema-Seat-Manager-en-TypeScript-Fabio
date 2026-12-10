@@ -5,7 +5,7 @@ const TOTAL_FILAS = 8;
 const TOTAL_COLUMNAS = 10;
 // Cambia este valor (0–80) para fijar cuántos asientos aparecen ocupados al iniciar.
 // Los asientos ocupados se eligen al azar; el resto queda libre.
-const ASIENTOS_OCUPADOS_INICIALES = 40;
+const ASIENTOS_OCUPADOS_INICIALES = 0;
 
 /** Crea una sala de 8x10 e inicializa la cantidad configurada como ocupada. */
 export function inicializarSala(): number[][] {
